@@ -40,18 +40,20 @@ const MUSIQUES=["Le son que tu écoutes en boucle","Un son qui te fait penser à
 const GOSSIPS=["Le potin le plus croustillant du jour","Qui t'a énervé(e) aujourd'hui ?","Le moment le plus gênant de ta journée","Une phrase entendue qui t'a fait rire","Du nouveau chez tes potes ?","Ton avis pas du tout objectif sur quelqu'un","La nouvelle du jour dans ta famille"];
 const app=document.getElementById("app"),FIN=new Date(2027,1,28),DEBUT=new Date(2026,11,21);
 const lis=k=>{try{return localStorage.getItem(k)}catch(e){return null}},garde=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const bonne=u=>/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebasedatabase\.app|firebaseio\.com)$/.test(u);
 function el(tag,texte,parent=app,props={}){const e=document.createElement(tag);if(texte)e.textContent=texte;Object.assign(e,props);parent.append(e);return e}
 const minuit=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
 let cfg,nom=lis("nom"),jour=minuit(new Date()),photo="";
 try{const h=location.hash.slice(3)||lis("cfg");cfg=JSON.parse(atob(h));garde("cfg",h)}catch(e){}
+if(cfg&&!bonne(cfg.u))cfg=null;
 
 function installation(){
   const s=el("section");el("h2","Installation (une seule fois)",s);
   const i=el("input","",s,{placeholder:"Adresse Firebase (https://...)"});
   el("button","Créer notre espace",s).onclick=()=>{
     const u=i.value.trim().replace(/\/+$/,"");
-    if(!u.startsWith("https://"))return alert("Colle l'adresse complète, qui commence par https://");
+    if(!bonne(u))return alert("Ce n'est pas la bonne adresse. Elle se termine par .firebasedatabase.app (onglet Données de Firebase).");
     const k=[...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,"0")).join("");
     location.hash="c="+btoa(JSON.stringify({u,k}));location.reload();
   };
