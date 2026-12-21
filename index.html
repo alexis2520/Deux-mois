@@ -43,6 +43,14 @@ img{max-width:100%;border-radius:14px;margin-top:8px}
 .plateau .n{color:#1d1230}
 .plateau .choisi{background:#ffc2d9}
 .plateau .cible{box-shadow:inset 0 0 0 4px #4fbf9a}
+.plateau button{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.plateau .b,.plateau .n{text-shadow:none}
+.plateau span{width:92%;height:92%;border-radius:35%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(5.5vw,24px);line-height:1;border:2px solid #35264f}
+.plateau .b span{background:#fff0b8;color:#35264f}
+.plateau .n span{background:#5b3f8c;color:#fff}
+.plateau small{font:800 min(2vw,9px)/1.1 Nunito,sans-serif}
+.plateau .cible{background:#a8ecd0}
+.aide{background:#efe8ff;border-radius:14px;padding:8px;margin-top:8px;text-align:center}
 </style>
 </head>
 <body>
@@ -212,28 +220,38 @@ async function sauve(d){
   catch(e){alert("Coup non envoyé, réessaie.")}
   envoi=false;choix=promo=null;dessine();
 }
+const PIECES={p:["🐥","Pion","avance d'une case (deux au premier coup) et mange en diagonale."],n:["🐴","Cheval","se déplace en L et peut sauter par-dessus les autres."],b:["🦊","Fou","file en diagonale, aussi loin que c'est libre."],r:["🐘","Tour","file tout droit, en avant, en arrière ou sur les côtés."],q:["🦄","Reine","file tout droit ou en diagonale. C'est la plus forte !"],k:["🦁","Roi","avance d'une seule case. Protège-le à tout prix !"]};
 function dessine(){
   echec.textContent="";el("h2","Échecs",echec);
   if(!window.Chess){el("p","Les échecs n'ont pas chargé, recharge la page.",echec);return}
   const j=new Chess();if(partie.pgn)j.load_pgn(partie.pgn);
   const blanc=moi===partie.blanc,aMoi=(j.turn()==="w")===blanc,fini=j.game_over();
   const txt=fini?(j.in_checkmate()?`Échec et mat, ${aMoi?autre:moi} gagne !`:"Égalité !"):envoi?"Envoi…":aMoi?(j.in_check()?"Échec ! À toi de jouer":"À toi de jouer"):"Attends un petit peu, s'il te plaît";
-  el("div",`${txt} (tu as les ${blanc?"blancs":"noirs"})`,echec).style.textAlign="center";
+  el("div",`${txt} (ton équipe : ${blanc?"jaune":"violette"})`,echec).style.textAlign="center";
   const g=el("div","",echec,{className:"plateau"});
   const cibles=choix?j.moves({square:choix,verbose:true}):[];
-  const joue=(from,to,promotion)=>{if(j.move({from,to,promotion})){envoi=true;sauve({pgn:j.pgn(),blanc:partie.blanc})}};
+  const joue=(from,to,promotion)=>{if(j.move({from,to,promotion})){
+    const score={...partie.score};
+    if(j.game_over()){const g=j.in_checkmate()?moi:"nul";score[g]=(score[g]||0)+1}
+    envoi=true;sauve({pgn:j.pgn(),blanc:partie.blanc,score});
+  }};
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
     const x=blanc?c:7-c,y=blanc?8-r:r+1,q="abcdefgh"[x]+y,pc=j.get(q),coup=cibles.find(m=>m.to===q);
-    el("button",pc?{p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"}[pc.type]+"\uFE0E":"",g,{ariaLabel:q,
+    const bouton=el("button","",g,{ariaLabel:q,
       className:[(x+y)%2?"noir":"",pc?(pc.color==="w"?"b":"n"):"",choix===q?"choisi":"",coup?"cible":""].join(" "),
       onclick:()=>{
         if(!aMoi||fini||envoi)return;
         if(coup){if(coup.promotion){promo=[choix,q];dessine()}else joue(choix,q)}
         else{choix=pc&&pc.color===j.turn()?q:null;promo=null;dessine()}
       }});
+    if(pc){const jeton=el("span","",bouton);el("b",PIECES[pc.type][0],jeton);el("small",PIECES[pc.type][1],jeton)}
   }
+  const pc=choix&&j.get(choix);
+  el("div",pc?`${PIECES[pc.type][0]} ${PIECES[pc.type][1]} : ${PIECES[pc.type][2]}${cibles.length?" Touche une case verte.":" Aucun déplacement possible pour l'instant."}`:"Touche un de tes animaux pour voir où il peut aller. But : coincer le roi lion adverse 🦁",echec,{className:"aide"});
+  const sc=partie.score||{};
+  el("div",`🏆 ${moi} : ${sc[moi]||0} victoire(s), ${sc[autre]||0} défaite(s), ${sc.nul||0} égalité(s)`,echec,{className:"aide"});
   if(promo)for(const [k,t] of [["q","Dame"],["r","Tour"],["b","Fou"],["n","Cavalier"]])el("button",t,echec,{onclick:()=>joue(...promo,k)});
-  if(fini)el("button","Nouvelle partie",echec,{onclick:()=>sauve({pgn:"",blanc:partie.blanc==="Alexis"?"Éline":"Alexis"})});
+  if(fini)el("button","Nouvelle partie",echec,{onclick:()=>sauve({pgn:"",blanc:partie.blanc==="Alexis"?"Éline":"Alexis",score:partie.score||{}})});
 }
 function demarre(){
   if(!cfg)return installation();
