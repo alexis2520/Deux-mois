@@ -110,7 +110,10 @@ function montre(p,cat,v){
     const d=el("div","",p,{className:"titre"});
     if(String(v.img).startsWith("https://"))el("img","",d,{src:v.img,alt:""});
     el("span",`${v.t} (${v.a})`,d);
-    el("a","Écouter",d,{href:"https://www.deezer.com/track/"+encodeURIComponent(v.id),target:"_blank",rel:"noopener",onclick:e=>e.stopPropagation()});
+    let url;deezer(`track/${encodeURIComponent(v.id)}?x=1`).then(t=>url=t.preview).catch(()=>{});
+    el("button","▶",d,{ariaLabel:"Écouter",onclick:e=>{e.stopPropagation();
+      if(!url)return alert("Extrait pas encore disponible, réessaie dans un instant.");
+      if(son.src===url&&!son.paused)son.pause();else{son.src=url;son.play()}}});
   }}else el("p",v,p);
 }
 async function envoie(cat,v){
@@ -159,7 +162,7 @@ function deezer(chemin){
   return new Promise((ok,non)=>{
     const f="dz"+Math.random().toString(36).slice(2),s=document.createElement("script");
     const fin=()=>{delete window[f];s.remove()};
-    window[f]=d=>{fin();ok(d.data||[])};s.onerror=()=>{fin();non()};
+    window[f]=d=>{fin();ok(d.data||d)};s.onerror=()=>{fin();non()};
     s.src=`https://api.deezer.com/${chemin}&output=jsonp&callback=${f}`;document.head.append(s);
   });
 }
@@ -249,7 +252,7 @@ function dessine(){
     if(pc)bouton.textContent=PIECES[pc.type][0];
   }
   const pc=choix&&j.get(choix);
-  el("div",pc?`${PIECES[pc.type][0]} ${PIECES[pc.type][1]} : ${PIECES[pc.type][2]}${cibles.length?" Touche une case verte.":" Aucun déplacement possible pour l'instant."}`:"Touche une de tes pièces pour voir où elle peut aller. But : coincer le roi adverse ♚\uFE0E",echec,{className:"aide"});
+  if(pc)el("div",`${PIECES[pc.type][0]} ${PIECES[pc.type][1]} : ${PIECES[pc.type][2]}${cibles.length?" Touche une case verte.":" Aucun déplacement possible pour l'instant."}`,echec,{className:"aide"});
   const sc=partie.score||{};
   el("div",`🏆 Victoires\nÉline : ${sc["Éline"]||0}\nAlexis : ${sc.Alexis||0}`,echec,{className:"aide"}).style.whiteSpace="pre-line";
   if(promo)for(const [k,t] of [["q","Dame"],["r","Tour"],["b","Fou"],["n","Cavalier"]])el("button",t,echec,{onclick:()=>joue(...promo,k)});
@@ -290,7 +293,7 @@ async function story(titre,debut,fin){
   pages.push(p=>{el("h2","À très vite 🥰",p);const r=Math.round((FIN-minuit())/864e5);if(r>0)el("p",`Plus que ${r} dodos`,p)});
   const o=el("div","",document.body,{className:"story"}),barres=el("div","",o,{className:"barres"});
   pages.forEach(()=>el("i","",barres));
-  el("button","✕ Fermer",o,{onclick:e=>{e.stopPropagation();o.remove()}}).style.alignSelf="flex-end";
+  el("button","✕ Fermer",o,{onclick:e=>{e.stopPropagation();son.pause();o.remove()}}).style.alignSelf="flex-end";
   const page=el("div","",o,{className:"page"});let n=0;
   const voir=()=>{page.textContent="";[...barres.children].forEach((b,i)=>b.className=i<=n?"vu":"");pages[n](page)};
   o.onclick=e=>{if(e.target.closest("a,button"))return;n+=e.clientX<innerWidth/3?-1:1;if(n>=pages.length)return o.remove();n=Math.max(0,n);voir()};
