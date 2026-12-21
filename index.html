@@ -7,109 +7,205 @@
 <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#cfeee3;color:#35264f;font:500 16px/1.5 Nunito,sans-serif}
-main{max-width:460px;margin:auto;padding:18px}
-h1,h2{font-family:Chewy,cursive;font-weight:400;margin:0 0 6px}
-h1{font-size:2.2rem;text-align:center}
-section{background:#fff;border:3px solid #35264f;border-radius:28px 12px 28px 12px;padding:16px;margin:16px 0}
-input,textarea,button{font:inherit;color:inherit;width:100%;border:2px solid #35264f;border-radius:14px;padding:10px;margin-top:8px;background:#fff}
-button{background:#ffc2d9;font-weight:800;cursor:pointer}
-nav{display:flex;gap:8px;align-items:center;text-align:center}
-nav button{width:52px;margin:0}
-nav b{flex:1}
+body{margin:0;background:#cfeee3;color:#35264f;font:500 16px/1.45 Nunito,sans-serif}
+main{max-width:440px;margin:auto;padding:16px}
+h1,h2{font-family:Chewy,cursive;font-weight:400;margin:0;text-align:center}
+input,textarea,button{font:inherit;color:inherit;border:2px solid #35264f;border-radius:14px;padding:9px;background:#fff}
+input,textarea{width:100%;margin-top:8px}
+button{cursor:pointer;background:#ffc2d9;font-weight:800}
+.bande{display:flex;justify-content:center;gap:12px;align-items:end;height:74px}
+.bibi{width:56px;height:52px;background:#c9b6ff;border:3px solid #35264f;border-radius:50% 50% 40% 40%;text-align:center;font-size:24px;animation:hop 1.8s infinite}
+.bibi+.bibi{background:#ffc2d9;height:64px;animation-delay:.4s}
+@keyframes hop{50%{transform:translateY(-9px) rotate(4deg)}}
+#lien{position:absolute;top:8px;right:8px;background:none;border:0;opacity:.35}
+.cal,.carte .face{background:#fff;border:3px solid #35264f;border-radius:28px 12px 28px 12px;padding:14px}
+.cal{margin:12px 0}
+.grille{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;align-items:center}
+.grille button{padding:4px 0;border:0;background:#cfeee3}
+.grille button:disabled{background:none;opacity:.3;cursor:default}
+.grille button.sel{background:#c9b6ff;outline:2px solid #35264f}
+.carte{perspective:900px;margin:14px 0}
+.int{display:grid;transform-style:preserve-3d;transition:transform .6s}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-width:0;text-align:center;overflow-wrap:anywhere}
+.carte .dos{transform:rotateY(180deg);background:#efe8ff;white-space:pre-wrap}
+.ret .int{transform:rotateY(180deg)}
 img{max-width:100%;border-radius:14px;margin-top:8px}
-p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.bande{display:flex;justify-content:center;gap:12px;align-items:end;height:80px}
-.bibi{width:60px;height:56px;background:#c9b6ff;border:3px solid #35264f;border-radius:50% 50% 40% 40%;position:relative;animation:hop 1.8s infinite}
-.bibi+.bibi{background:#ffc2d9;height:68px;animation-delay:.4s}
-.bibi::before{content:"• •";position:absolute;top:20%;width:100%;text-align:center;font-size:24px;line-height:1}
-.bibi::after{content:"";position:absolute;left:19px;top:58%;width:16px;height:8px;border-bottom:3px solid #35264f;border-radius:50%}
-@keyframes hop{50%{transform:translateY(-10px) rotate(4deg)}}
-@media(prefers-reduced-motion:reduce){.bibi{animation:none}}
+.titre{display:flex;gap:8px;align-items:center;text-align:left;margin-top:6px}
+.titre img{width:48px;margin:0}
+.titre span{flex:1;min-width:0}
+.cam{position:fixed;inset:0;background:#35264f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;z-index:5}
+.cam video{width:100%;max-width:420px;max-height:65vh;border-radius:20px}
+@media(prefers-reduced-motion:reduce){.bibi{animation:none}.int{transition:none}}
 </style>
 </head>
 <body>
+<button id="lien" aria-label="Copier le lien pour Éline" hidden>🔗</button>
 <main>
-<div class="bande"><div class="bibi"></div><div class="bibi"></div></div>
+<div class="bande"><div class="bibi">◡̈</div><div class="bibi">◡̈</div></div>
 <h1>Nos petites missions</h1>
 <div id="app"></div>
 </main>
 <script>
-const MISSIONS=["Prends en photo un truc qui te fait penser à moi","Selfie avec ta pire grimace","Photo du ciel là où tu es","Montre ton repas et note-le sur 10","Dessine-nous en 1 minute et envoie le dessin","Trouve un objet de ma couleur préférée","Raconte ton meilleur souvenir de nous","Photo de tes chaussettes du jour","Invente un surnom ridicule pour moi","Écris 3 choses que tu aimes chez moi","Photo de ta tête au réveil","Propose une activité pour nos retrouvailles","Imite un animal en photo","Montre l'endroit où tu aimerais m'emmener","Choisis le film qu'on regardera ensemble","Photo d'un truc mignon croisé aujourd'hui","Résume ta journée en 5 emojis","Montre ta tenue du jour","Écris-moi un mot doux de 2 lignes","Raconte un truc que je ne sais pas sur toi"];
-const MUSIQUES=["Le son que tu écoutes en boucle","Un son qui te fait penser à nous","Ton plaisir coupable","Un son pour se réveiller","Un son de ton enfance","Le son parfait pour nos retrouvailles","Un son qui résume ton humeur"];
-const GOSSIPS=["Le potin le plus croustillant du jour","Qui t'a énervé(e) aujourd'hui ?","Le moment le plus gênant de ta journée","Une phrase entendue qui t'a fait rire","Du nouveau chez tes potes ?","Ton avis pas du tout objectif sur quelqu'un","La nouvelle du jour dans ta famille"];
-const app=document.getElementById("app"),FIN=new Date(2027,1,28),DEBUT=new Date(2026,11,21);
-const lis=k=>{try{return localStorage.getItem(k)}catch(e){return null}},garde=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const PHOTOS="Ta tête au réveil|Le ciel là où tu es|Ton repas du jour|Ta pire grimace|Tes chaussettes|Un truc qui te fait penser à moi|Ta tenue du jour|Un objet violet|Ton endroit préféré chez toi|Un animal|Ta boisson du moment|Ce que tu vois par la fenêtre|Ton plus beau sourire|Ta main en forme de cœur|Un truc moche|Ton bureau ou ta table|Un nuage rigolo|Ta coiffure du jour|Un truc rose|Tes chaussures|Un reflet de toi|Ton goûter|Une plante|Ta vue en marchant|Un doudou ou un coussin|Une lumière jolie|Toi en train de bouder|Un truc tout petit|Un mot écrit quelque part|Ta série ou ton film du soir|Une porte|Ton selfie de star|Un truc rond|Le contenu de ta poche|Un dessin de nous|Ta tête concentrée|Un panneau drôle|Ton lit|Un truc qui sent bon|Ta grimace de bisou|Un souvenir gardé|Ton petit-déj|Une ombre|Un truc vert|Ton pyjama|Un visage caché dans un objet|Ton moment calme|Un cœur trouvé par hasard|Toi en mode sérieux|Le coucher du soleil|Ton plus gros bazar|Un livre ou un magazine|Ta position préférée pour glander|Un truc jaune|Ton moyen de transport|Une gourmandise|Ta tête surprise|Un objet de ton enfance|La rue où tu es|Ton truc réconfortant|Un chiffre qui compte pour nous|Toi avec un accessoire ridicule|Un truc brillant|Ton verre pour trinquer à distance|La dernière chose achetée|Toi qui imites une statue|Un endroit à me montrer|Ta joie de la journée|Ce que tu porteras pour me revoir|Ta tête des retrouvailles".split("|");
+const GOSSIPS="Le potin du jour|Qui t'a saoulé aujourd'hui ?|Ton moment le plus gênant|La phrase la plus drôle entendue|Des nouvelles de tes potes ?|La nouvelle dans ta famille|Un couple qui fait parler|La tenue la plus improbable croisée|Ton avis pas objectif du jour|Un truc que tu n'as dit à personne|La bourde du jour|Qui t'a fait rire ?|Le drama du groupe de discussion|Une rumeur à vérifier|Ta plus grosse flemme|Le message le plus bizarre reçu|Qui a abusé aujourd'hui ?|Une conversation espionnée|Ton coup de cœur du jour|Ton coup de gueule du jour|La personne la plus chelou croisée|Un secret sur ton enfance|Ce que tu as fait semblant de comprendre|Ton mensonge du jour|Qui mérite un prix aujourd'hui ?|Le truc le plus cringe vu|Une nouvelle obsession|Ce que tu as mangé en cachette|Qui te manque à part moi ?|La pire excuse entendue|Ton moment de gloire|Une dispute dont tu as été témoin|Ce qui t'a surpris|Le voisin, il fait quoi ?|Une histoire de boulot ou de cours|Un truc appris sur quelqu'un|Ta théorie du complot du jour|Ce que tu as pensé très fort|Ton achat inutile|Une tête que tu as recroisée|Le rêve de cette nuit|Ce que tes proches disent de nous|Ta pire idée du jour|Qui a changé de coiffure ?|La vidéo qui t'a achevé|Un compliment reçu|Ton petit scandale|Le truc qui t'a vexé|Une annonce inattendue|Ta honte secrète|Qui a encore été en retard ?|Ce que tu ferais à la place de quelqu'un|Une amitié en danger ?|Le ragot le plus vieux mais bon|Ta dernière recherche internet|Le moment où tu as pensé à moi|Une chose que tu n'oses pas demander|Ce qui t'a rendu jaloux|Ton avis sur la météo, version drama|Qui t'a ignoré ?|La pépite entendue dans la rue|Ce que tu prépares en secret|Ton record de la journée|Un truc que tu regrettes|La personne à éviter cette semaine|Ce que tu as hâte de me raconter|Le potin que tu gardais|Ton plan pour nos retrouvailles|La première chose que tu me diras|Le grand potin final".split("|");
+const MUSIQUES="Ton son en boucle|Un son qui te fait penser à nous|Ton plaisir coupable|Un son pour se réveiller|Un son de ton enfance|Un son d'été|Un son pour danser|Un son triste|Ton son de douche|Un son de voiture|Un son de film|Un son des années 2000|Un son français|Un son anglais|Un son qui motive|Un son pour dormir|Un son de fête|Un son que tes parents adorent|Un son que tu connais par cœur|Une découverte récente".split("|");
+const DEBUT=new Date(2026,11,21),FIN=new Date(2027,1,28),CATS=[["photo","Photo",PHOTOS],["gossip","Gossip",GOSSIPS],["musique","Musique",MUSIQUES]];
+const app=document.getElementById("app");
+const lis=()=>{try{return localStorage.getItem("cfg")}catch(e){return null}},garde=v=>{try{localStorage.setItem("cfg",v)}catch(e){}};
 const bonne=u=>/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebasedatabase\.app|firebaseio\.com)$/.test(u);
-function el(tag,texte,parent=app,props={}){const e=document.createElement(tag);if(texte)e.textContent=texte;Object.assign(e,props);parent.append(e);return e}
-const minuit=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+function el(t,txt,p,o={}){const e=document.createElement(t);if(txt)e.textContent=txt;Object.assign(e,o);p.append(e);return e}
+const minuit=(d=new Date())=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
-let cfg,nom=lis("nom"),jour=minuit(new Date()),photo="";
-try{const h=location.hash.slice(3)||lis("cfg");cfg=JSON.parse(atob(h));garde("cfg",h)}catch(e){}
-if(cfg&&!bonne(cfg.u))cfg=null;
+const dernier=()=>new Date(Math.max(DEBUT,Math.min(minuit(),FIN)));
+let cfg,brut=location.hash.slice(3)||lis()||"";
+try{cfg=JSON.parse(atob(brut.split("&")[0]));if(!bonne(cfg.u))cfg=null;else garde(brut)}catch(e){}
+const moi=brut.endsWith("&e")?"Éline":"Alexis",autre=moi==="Alexis"?"Éline":"Alexis";
+let jour=dernier(),mois=new Date(jour),aujourd=iso(minuit()),cartes={},cal,zone;
+const base=()=>`${cfg.u}/${cfg.k}/${iso(jour)}`;
 
 function installation(){
-  const s=el("section");el("h2","Installation (une seule fois)",s);
-  const i=el("input","",s,{placeholder:"Adresse Firebase (https://...)"});
+  const s=el("div","",app,{className:"cal"});el("h2","Installation",s);
+  const i=el("input","",s,{placeholder:"Adresse de la base Firebase"});
   el("button","Créer notre espace",s).onclick=()=>{
     const u=i.value.trim().replace(/\/+$/,"");
-    if(!bonne(u))return alert("Ce n'est pas la bonne adresse. Elle se termine par .firebasedatabase.app (onglet Données de Firebase).");
+    if(!bonne(u))return alert("L'adresse doit finir par .firebasedatabase.app");
     const k=[...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,"0")).join("");
     location.hash="c="+btoa(JSON.stringify({u,k}));location.reload();
   };
 }
-function prenom(){
-  const s=el("section");el("h2","Tu es qui ?",s);
-  const i=el("input","",s,{placeholder:"Ton prénom",maxLength:20});
-  el("button","C'est moi",s).onclick=()=>{const v=i.value.trim().replace(/[.$#\[\]\/]/g,"");if(v){nom=v;garde("nom",v);affiche()}};
-}
-async function affiche(){
-  const date=iso(jour),n=Math.max(0,Math.round((jour-DEBUT)/864e5)),url=`${cfg.u}/${cfg.k}/${date}`;
-  let data;
-  try{const r=await fetch(url+".json",{cache:"no-store"});if(!r.ok)throw 0;data=await r.json()||{}}
-  catch(e){app.textContent="";el("p","Connexion impossible. Vérifie internet et les règles Firebase, puis recharge la page.");return}
-  app.textContent="";photo="";
-  const reste=Math.round((FIN-minuit(new Date()))/864e5);
-  el("p",reste>0?`Plus que ${reste} dodos avant les retrouvailles 💜`:"C'est les retrouvailles ! 🎉").style.textAlign="center";
-  const nav=el("nav");
-  const va=d=>{jour.setDate(jour.getDate()+d);affiche()};
-  el("button","◀",nav,{ariaLabel:"Jour précédent",disabled:jour<=DEBUT}).onclick=()=>va(-1);
-  el("b",jour.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}),nav);
-  el("button","▶",nav,{ariaLabel:"Jour suivant",disabled:jour>=minuit(new Date())}).onclick=()=>va(1);
-  const moi=data[nom]||{};
-  const bloc=(t,q)=>{const s=el("section");el("h2",t,s);el("p",q,s);return s};
-  const champ=(s,k,ph,tag="textarea")=>el(tag,"",s,{placeholder:ph,value:moi[k]||""});
-  const s1=bloc("Mission copains 🤝",MISSIONS[n%MISSIONS.length]);
-  const m=champ(s1,"mission","Ta réponse");
-  el("input","",s1,{type:"file",accept:"image/*"}).onchange=async e=>{
-    if(!e.target.files[0])return;
-    const img=await createImageBitmap(e.target.files[0]),r=Math.min(1,800/Math.max(img.width,img.height));
-    const c=document.createElement("canvas");c.width=img.width*r;c.height=img.height*r;
-    c.getContext("2d").drawImage(img,0,0,c.width,c.height);photo=c.toDataURL("image/jpeg",.7);
-  };
-  const s2=bloc("Musique du moment 🎧",MUSIQUES[n%MUSIQUES.length]);
-  const t=champ(s2,"titre","Titre et artiste","input"),l=champ(s2,"lien","Lien Deezer, Spotify, YouTube…","input");
-  const g=champ(bloc("Gossip du jour 🤫",GOSSIPS[n%GOSSIPS.length]),"gossip","Balance tout");
-  const b=el("button",data[nom]?"Mettre à jour":"Envoyer");
-  b.onclick=async()=>{
-    b.disabled=true;b.textContent="Envoi…";
-    try{const r=await fetch(`${url}/${encodeURIComponent(nom)}.json`,{method:"PUT",body:JSON.stringify({mission:m.value,titre:t.value,lien:l.value.trim(),gossip:g.value,photo:photo||moi.photo||""})});
-      if(!r.ok)throw 0;affiche()}
-    catch(e){alert("Pas envoyé, réessaie.");b.disabled=false;b.textContent="Envoyer"}
-  };
-  for(const [qui,d] of Object.entries(data)){
-    const s=el("section");el("h2",qui===nom?"Ta réponse":`La réponse de ${qui}`,s);
-    if(qui!==nom&&!data[nom]){el("p","Cachée ! Envoie la tienne pour la découvrir 👀",s);continue}
-    if(d.mission)el("p","🤝 "+d.mission,s);
-    if(d.photo&&d.photo.startsWith("data:image/"))el("img","",s,{src:d.photo,alt:"Photo de "+qui});
-    if(d.titre)el("p","🎧 "+d.titre,s);
-    if(/^https?:\/\//.test(d.lien))el("a","Écouter",s,{href:d.lien,target:"_blank",rel:"noopener"});
-    if(d.gossip)el("p","🤫 "+d.gossip,s);
+function calendrier(){
+  cal.textContent="";
+  const g=el("div","",cal,{className:"grille"}),y=mois.getFullYear(),m=mois.getMonth();
+  const fleche=(t,d,off)=>el("button",t,g,{disabled:off,onclick:()=>{mois=new Date(y,m+d,1);calendrier()}});
+  fleche("◀",-1,new Date(y,m,1)<=DEBUT);
+  el("h2",mois.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}),g).style.gridColumn="span 5";
+  fleche("▶",1,new Date(y,m+1,1)>dernier());
+  for(const l of "LMMJVSD")el("b",l,g);
+  for(let i=(new Date(y,m,1).getDay()+6)%7;i>0;i--)el("i","",g);
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+    const x=new Date(y,m,d);
+    el("button",d,g,{disabled:x<DEBUT||x>dernier(),className:iso(x)===iso(jour)?"sel":"",onclick:()=>{jour=x;affiche()}});
   }
-  if(location.hash)el("button","Copier notre lien secret").onclick=()=>navigator.clipboard.writeText(location.href).then(()=>alert("Lien copié !"));
-  el("button","Voir les nouveautés").onclick=affiche;
+  const reste=Math.round((FIN-minuit())/864e5);
+  el("div",reste>0?`Plus que ${reste} dodos 💜`:"C'est les retrouvailles 🎉",cal).style.textAlign="center";
 }
-!cfg?installation():!nom?prenom():affiche();
+function montre(p,cat,v){
+  if(cat==="photo"){if(String(v).startsWith("data:image/"))el("img","",p,{src:v,alt:"Photo"})}
+  else if(cat==="musique"){if(v&&v.id){
+    const d=el("div","",p,{className:"titre"});
+    if(String(v.img).startsWith("https://"))el("img","",d,{src:v.img,alt:""});
+    el("span",`${v.t} (${v.a})`,d);
+    el("a","Écouter",d,{href:"https://www.deezer.com/track/"+encodeURIComponent(v.id),target:"_blank",rel:"noopener",onclick:e=>e.stopPropagation()});
+  }}else el("p",v,p);
+}
+async function envoie(cat,v){
+  const url=`${base()}/${encodeURIComponent(moi)}/${cat}.json`,c=cartes[cat];
+  try{const r=await fetch(url,{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0;await charge();c.box.classList.add("ret")}
+  catch(e){alert("Pas envoyé, réessaie.")}
+}
+async function charge(){
+  const vus=cartes,date=iso(jour);
+  try{
+    const r=await fetch(base()+".json",{cache:"no-store"});if(!r.ok)throw 0;
+    const data=await r.json()||{};
+    if(vus!==cartes||date!==iso(jour))return;
+    for(const [cat] of CATS){
+      const c=vus[cat],a=(data[moi]||{})[cat],b=(data[autre]||{})[cat],sig=JSON.stringify([a,b]);
+      if(c.sig===sig)continue;c.sig=sig;
+      c.mien.textContent="";c.dos.textContent="";c.retour.hidden=!a;
+      if(a)montre(c.mien,cat,a);
+      el("h2",autre,c.dos);
+      if(b)montre(c.dos,cat,b);else el("p","Attends un petit peu, s'il te plaît",c.dos);
+      if(c.neuf&&a)c.box.classList.add("ret");
+      c.neuf=false;
+    }
+  }catch(e){zone.dataset.err||el("p","Connexion impossible, je réessaie…",zone);zone.dataset.err=1}
+}
+function affiche(){
+  calendrier();zone.textContent="";delete zone.dataset.err;cartes={};
+  const n=Math.round((jour-DEBUT)/864e5);
+  for(const [cat,nom,liste] of CATS){
+    const box=el("div","",zone,{className:"carte"}),int=el("div","",box,{className:"int"});
+    const face=el("div","",int,{className:"face"}),dos=el("div","",int,{className:"face dos",onclick:()=>box.classList.remove("ret")});
+    el("h2",nom,face);el("p",liste[n%liste.length],face);
+    const mien=el("div","",face);
+    if(cat==="photo")el("button","📸 Prendre la photo",face,{onclick:camera});
+    if(cat==="gossip"){
+      const t=el("textarea","",face,{placeholder:"Écris puis appuie sur Entrée"});
+      t.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();t.blur()}};
+      t.onchange=()=>{if(t.value.trim()){envoie(cat,t.value.trim());t.value=""}};
+    }
+    if(cat==="musique")recherche(face);
+    const retour=el("button","↻ Voir "+autre,face,{hidden:true,onclick:()=>box.classList.add("ret")});
+    cartes[cat]={box,mien,dos,retour,neuf:true};
+  }
+  charge();
+}
+function deezer(chemin){
+  return new Promise((ok,non)=>{
+    const f="dz"+Math.random().toString(36).slice(2),s=document.createElement("script");
+    const fin=()=>{delete window[f];s.remove()};
+    window[f]=d=>{fin();ok(d.data||[])};s.onerror=()=>{fin();non()};
+    s.src=`https://api.deezer.com/${chemin}&output=jsonp&callback=${f}`;document.head.append(s);
+  });
+}
+let son=new Audio();
+function recherche(face){
+  const i=el("input","",face,{type:"search",placeholder:"Titre ou artiste…"});
+  const puces=el("div","",face),res=el("div","",face);let attente,num=0;
+  async function cherche(chemin){
+    const moiN=++num;res.textContent="Je cherche…";
+    try{
+      const l=await deezer(chemin);if(moiN!==num)return;
+      res.textContent=l.length?"":"Rien trouvé";
+      for(const m of l.slice(0,5)){
+        const d=el("div","",res,{className:"titre"});
+        el("button","▶",d,{ariaLabel:"Écouter un extrait",onclick:()=>{if(son.src===m.preview&&!son.paused)son.pause();else{son.src=m.preview;son.play()}}});
+        el("span",`${m.title} (${m.artist.name})`,d);
+        el("button","Choisir",d,{onclick:()=>{son.pause();res.textContent="";i.value="";envoie("musique",{id:m.id,t:m.title,a:m.artist.name,img:m.album.cover_medium})}});
+      }
+    }catch(e){res.textContent="La recherche ne répond pas, réessaie."}
+  }
+  i.oninput=()=>{clearTimeout(attente);if(i.value.trim().length>1)attente=setTimeout(()=>cherche(`search?q=${encodeURIComponent(i.value)}`),400)};
+  for(const [t,q] of [["🔥 Top","chart/0/tracks?limit=5"],["💕 Amour","search?q=amour"],["🎉 Fête","search?q=party"]])el("button",t,puces,{onclick:()=>cherche(q)}).style.margin="6px 3px";
+}
+async function camera(){
+  const date=iso(jour),o=el("div","",document.body,{className:"cam"}),info=el("b","",o),v=el("video","",o,{muted:true,playsInline:true,autoplay:true});
+  const clic=el("button","📸",o),non=el("button","Annuler",o);let flux,ferme=false;
+  const stop=()=>flux&&flux.getTracks().forEach(t=>t.stop()),sortir=()=>{ferme=true;stop();o.remove()};
+  non.onclick=sortir;
+  async function ouvre(mode,texte){
+    stop();clic.disabled=true;info.textContent=texte;
+    flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:mode}});
+    if(ferme)return stop();
+    v.srcObject=flux;await v.play();clic.disabled=false;
+  }
+  const prise=()=>{const c=document.createElement("canvas"),r=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*r;c.height=v.videoHeight*r;c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
+  const rate=()=>{sortir();alert("Impossible d'ouvrir l'appareil photo. Autorise la caméra pour ce site.")};
+  try{
+    await ouvre("environment","1/2 : ce que tu vois");
+    let fond;
+    clic.onclick=async()=>{
+      if(!fond){fond=prise();try{await ouvre("user","2/2 : ta tête !")}catch(e){rate()}return}
+      const tete=prise(),x=fond.getContext("2d"),w=fond.width*.32,h=w*tete.height/tete.width;
+      x.fillStyle="#35264f";x.fillRect(8,8,w+8,h+8);x.drawImage(tete,12,12,w,h);
+      sortir();
+      if(date===iso(jour))envoie("photo",fond.toDataURL("image/jpeg",.7));
+    };
+  }catch(e){rate()}
+}
+function demarre(){
+  if(!cfg)return installation();
+  cal=el("div","",app,{className:"cal"});zone=el("div","",app);
+  if(moi==="Alexis"){
+    const b=document.getElementById("lien");b.hidden=false;
+    b.onclick=()=>{const l=location.origin+location.pathname+"#c="+brut.split("&")[0]+"&e";
+      navigator.clipboard.writeText(l).then(()=>{b.textContent="✅";setTimeout(()=>b.textContent="🔗",1500)},()=>prompt("Lien pour Éline",l))};
+  }
+  affiche();
+  setInterval(()=>{if(document.hidden)return;if(aujourd!==iso(minuit())){aujourd=iso(minuit());jour=dernier();mois=new Date(jour);affiche()}else charge()},10000);
+}
+demarre();
 </script>
 </body>
 </html>
