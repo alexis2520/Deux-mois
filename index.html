@@ -36,6 +36,13 @@ img{max-width:100%;border-radius:14px;margin-top:8px}
 .cam{position:fixed;inset:0;background:#35264f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;z-index:5}
 .cam video{width:100%;max-width:420px;max-height:65vh;border-radius:20px}
 @media(prefers-reduced-motion:reduce){.bibi{animation:none}.int{transition:none}}
+.plateau{display:grid;grid-template-columns:repeat(8,1fr);margin-top:8px;border:2px solid #35264f}
+.plateau button{aspect-ratio:1;padding:0;border:0;border-radius:0;background:#fff;font:min(8vw,34px)/1 serif;min-width:0}
+.plateau .noir{background:#c9b6ff}
+.plateau .b{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 2px #000}
+.plateau .n{color:#1d1230}
+.plateau .choisi{background:#ffc2d9}
+.plateau .cible{box-shadow:inset 0 0 0 4px #4fbf9a}
 </style>
 </head>
 <body>
@@ -45,11 +52,9 @@ img{max-width:100%;border-radius:14px;margin-top:8px}
 <h1>Nos petites missions</h1>
 <div id="app"></div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
-const PHOTOS="Ta tête au réveil|Le ciel là où tu es|Ton repas du jour|Ta pire grimace|Tes chaussettes|Un truc qui te fait penser à moi|Ta tenue du jour|Un objet violet|Ton endroit préféré chez toi|Un animal|Ta boisson du moment|Ce que tu vois par la fenêtre|Ton plus beau sourire|Ta main en forme de cœur|Un truc moche|Ton bureau ou ta table|Un nuage rigolo|Ta coiffure du jour|Un truc rose|Tes chaussures|Un reflet de toi|Ton goûter|Une plante|Ta vue en marchant|Un doudou ou un coussin|Une lumière jolie|Toi en train de bouder|Un truc tout petit|Un mot écrit quelque part|Ta série ou ton film du soir|Une porte|Ton selfie de star|Un truc rond|Le contenu de ta poche|Un dessin de nous|Ta tête concentrée|Un panneau drôle|Ton lit|Un truc qui sent bon|Ta grimace de bisou|Un souvenir gardé|Ton petit-déj|Une ombre|Un truc vert|Ton pyjama|Un visage caché dans un objet|Ton moment calme|Un cœur trouvé par hasard|Toi en mode sérieux|Le coucher du soleil|Ton plus gros bazar|Un livre ou un magazine|Ta position préférée pour glander|Un truc jaune|Ton moyen de transport|Une gourmandise|Ta tête surprise|Un objet de ton enfance|La rue où tu es|Ton truc réconfortant|Un chiffre qui compte pour nous|Toi avec un accessoire ridicule|Un truc brillant|Ton verre pour trinquer à distance|La dernière chose achetée|Toi qui imites une statue|Un endroit à me montrer|Ta joie de la journée|Ce que tu porteras pour me revoir|Ta tête des retrouvailles".split("|");
-const GOSSIPS="Le potin du jour|Qui t'a saoulé aujourd'hui ?|Ton moment le plus gênant|La phrase la plus drôle entendue|Des nouvelles de tes potes ?|La nouvelle dans ta famille|Un couple qui fait parler|La tenue la plus improbable croisée|Ton avis pas objectif du jour|Un truc que tu n'as dit à personne|La bourde du jour|Qui t'a fait rire ?|Le drama du groupe de discussion|Une rumeur à vérifier|Ta plus grosse flemme|Le message le plus bizarre reçu|Qui a abusé aujourd'hui ?|Une conversation espionnée|Ton coup de cœur du jour|Ton coup de gueule du jour|La personne la plus chelou croisée|Un secret sur ton enfance|Ce que tu as fait semblant de comprendre|Ton mensonge du jour|Qui mérite un prix aujourd'hui ?|Le truc le plus cringe vu|Une nouvelle obsession|Ce que tu as mangé en cachette|Qui te manque à part moi ?|La pire excuse entendue|Ton moment de gloire|Une dispute dont tu as été témoin|Ce qui t'a surpris|Le voisin, il fait quoi ?|Une histoire de boulot ou de cours|Un truc appris sur quelqu'un|Ta théorie du complot du jour|Ce que tu as pensé très fort|Ton achat inutile|Une tête que tu as recroisée|Le rêve de cette nuit|Ce que tes proches disent de nous|Ta pire idée du jour|Qui a changé de coiffure ?|La vidéo qui t'a achevé|Un compliment reçu|Ton petit scandale|Le truc qui t'a vexé|Une annonce inattendue|Ta honte secrète|Qui a encore été en retard ?|Ce que tu ferais à la place de quelqu'un|Une amitié en danger ?|Le ragot le plus vieux mais bon|Ta dernière recherche internet|Le moment où tu as pensé à moi|Une chose que tu n'oses pas demander|Ce qui t'a rendu jaloux|Ton avis sur la météo, version drama|Qui t'a ignoré ?|La pépite entendue dans la rue|Ce que tu prépares en secret|Ton record de la journée|Un truc que tu regrettes|La personne à éviter cette semaine|Ce que tu as hâte de me raconter|Le potin que tu gardais|Ton plan pour nos retrouvailles|La première chose que tu me diras|Le grand potin final".split("|");
-const MUSIQUES="Ton son en boucle|Un son qui te fait penser à nous|Ton plaisir coupable|Un son pour se réveiller|Un son de ton enfance|Un son d'été|Un son pour danser|Un son triste|Ton son de douche|Un son de voiture|Un son de film|Un son des années 2000|Un son français|Un son anglais|Un son qui motive|Un son pour dormir|Un son de fête|Un son que tes parents adorent|Un son que tu connais par cœur|Une découverte récente".split("|");
-const DEBUT=new Date(2026,11,21),FIN=new Date(2027,1,28),CATS=[["photo","Photo",PHOTOS],["gossip","Gossip",GOSSIPS],["musique","Musique",MUSIQUES]];
+const DEBUT=new Date(2026,11,21),FIN=new Date(2027,1,28),CATS=[["photo","Photo"],["gossip","Gossip"],["musique","Musique"]];
 const app=document.getElementById("app");
 const lis=()=>{try{return localStorage.getItem("cfg")}catch(e){return null}},garde=v=>{try{localStorage.setItem("cfg",v)}catch(e){}};
 const bonne=u=>/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebasedatabase\.app|firebaseio\.com)$/.test(u);
@@ -123,11 +128,10 @@ async function charge(){
 }
 function affiche(){
   calendrier();zone.textContent="";delete zone.dataset.err;cartes={};
-  const n=Math.round((jour-DEBUT)/864e5);
-  for(const [cat,nom,liste] of CATS){
+  for(const [cat,nom] of CATS){
     const box=el("div","",zone,{className:"carte"}),int=el("div","",box,{className:"int"});
     const face=el("div","",int,{className:"face"}),dos=el("div","",int,{className:"face dos",onclick:()=>box.classList.remove("ret")});
-    el("h2",nom,face);el("p",liste[n%liste.length],face);
+    el("h2",nom,face);
     const mien=el("div","",face);
     if(cat==="photo")el("button","📸 Prendre la photo",face,{onclick:camera});
     if(cat==="gossip"){
@@ -152,7 +156,7 @@ function deezer(chemin){
 let son=new Audio();
 function recherche(face){
   const i=el("input","",face,{type:"search",placeholder:"Titre ou artiste…"});
-  const puces=el("div","",face),res=el("div","",face);let attente,num=0;
+  const res=el("div","",face);let attente,num=0;
   async function cherche(chemin){
     const moiN=++num;res.textContent="Je cherche…";
     try{
@@ -167,7 +171,6 @@ function recherche(face){
     }catch(e){res.textContent="La recherche ne répond pas, réessaie."}
   }
   i.oninput=()=>{clearTimeout(attente);if(i.value.trim().length>1)attente=setTimeout(()=>cherche(`search?q=${encodeURIComponent(i.value)}`),400)};
-  for(const [t,q] of [["🔥 Top","chart/0/tracks?limit=5"],["💕 Amour","search?q=amour"],["🎉 Fête","search?q=party"]])el("button",t,puces,{onclick:()=>cherche(q)}).style.margin="6px 3px";
 }
 async function camera(){
   const date=iso(jour),o=el("div","",document.body,{className:"cam"}),info=el("b","",o),v=el("video","",o,{muted:true,playsInline:true,autoplay:true});
@@ -194,16 +197,55 @@ async function camera(){
     };
   }catch(e){rate()}
 }
+let echec,partie={pgn:"",blanc:"Alexis"},choix=null,promo=null,vu="",envoi=false;
+const urlE=()=>`${cfg.u}/${cfg.k}/echecs.json`;
+async function chargeEchecs(){
+  if(envoi)return;
+  try{const r=await fetch(urlE(),{cache:"no-store"});if(!r.ok)throw 0;
+    const d=await r.json()||{pgn:"",blanc:"Alexis"};if(envoi)return;
+    const sig=JSON.stringify(d);if(sig===vu)return;vu=sig;partie=d;choix=promo=null;dessine();
+  }catch(e){}
+}
+async function sauve(d){
+  envoi=true;
+  try{const r=await fetch(urlE(),{method:"PUT",body:JSON.stringify(d)});if(!r.ok)throw 0;partie=d;vu=JSON.stringify(d)}
+  catch(e){alert("Coup non envoyé, réessaie.")}
+  envoi=false;choix=promo=null;dessine();
+}
+function dessine(){
+  echec.textContent="";el("h2","Échecs",echec);
+  if(!window.Chess){el("p","Les échecs n'ont pas chargé, recharge la page.",echec);return}
+  const j=new Chess();if(partie.pgn)j.load_pgn(partie.pgn);
+  const blanc=moi===partie.blanc,aMoi=(j.turn()==="w")===blanc,fini=j.game_over();
+  const txt=fini?(j.in_checkmate()?`Échec et mat, ${aMoi?autre:moi} gagne !`:"Égalité !"):envoi?"Envoi…":aMoi?(j.in_check()?"Échec ! À toi de jouer":"À toi de jouer"):"Attends un petit peu, s'il te plaît";
+  el("div",`${txt} (tu as les ${blanc?"blancs":"noirs"})`,echec).style.textAlign="center";
+  const g=el("div","",echec,{className:"plateau"});
+  const cibles=choix?j.moves({square:choix,verbose:true}):[];
+  const joue=(from,to,promotion)=>{if(j.move({from,to,promotion})){envoi=true;sauve({pgn:j.pgn(),blanc:partie.blanc})}};
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const x=blanc?c:7-c,y=blanc?8-r:r+1,q="abcdefgh"[x]+y,pc=j.get(q),coup=cibles.find(m=>m.to===q);
+    el("button",pc?{p:"♟",n:"♞",b:"♝",r:"♜",q:"♛",k:"♚"}[pc.type]+"\uFE0E":"",g,{ariaLabel:q,
+      className:[(x+y)%2?"noir":"",pc?(pc.color==="w"?"b":"n"):"",choix===q?"choisi":"",coup?"cible":""].join(" "),
+      onclick:()=>{
+        if(!aMoi||fini||envoi)return;
+        if(coup){if(coup.promotion){promo=[choix,q];dessine()}else joue(choix,q)}
+        else{choix=pc&&pc.color===j.turn()?q:null;promo=null;dessine()}
+      }});
+  }
+  if(promo)for(const [k,t] of [["q","Dame"],["r","Tour"],["b","Fou"],["n","Cavalier"]])el("button",t,echec,{onclick:()=>joue(...promo,k)});
+  if(fini)el("button","Nouvelle partie",echec,{onclick:()=>sauve({pgn:"",blanc:partie.blanc==="Alexis"?"Éline":"Alexis"})});
+}
 function demarre(){
   if(!cfg)return installation();
   cal=el("div","",app,{className:"cal"});zone=el("div","",app);
+  echec=el("div","",app,{className:"cal"});dessine();chargeEchecs();
   if(moi==="Alexis"){
     const b=document.getElementById("lien");b.hidden=false;
     b.onclick=()=>{const l=location.origin+location.pathname+"#c="+brut.split("&")[0]+"&e";
       navigator.clipboard.writeText(l).then(()=>{b.textContent="✅";setTimeout(()=>b.textContent="🔗",1500)},()=>prompt("Lien pour Éline",l))};
   }
   affiche();
-  setInterval(()=>{if(document.hidden)return;if(aujourd!==iso(minuit())){aujourd=iso(minuit());jour=dernier();mois=new Date(jour);affiche()}else charge()},10000);
+  setInterval(()=>{if(document.hidden)return;chargeEchecs();if(aujourd!==iso(minuit())){aujourd=iso(minuit());jour=dernier();mois=new Date(jour);affiche()}else charge()},10000);
 }
 demarre();
 </script>
