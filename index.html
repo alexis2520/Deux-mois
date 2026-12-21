@@ -15,7 +15,6 @@ input,textarea{width:100%;margin-top:8px}
 button{cursor:pointer;background:#ffc2d9;font-weight:800}
 .bande{display:flex;justify-content:center;gap:12px;align-items:end;height:74px}
 .bibi{width:56px;height:52px;background:#c9b6ff;border:3px solid #35264f;border-radius:50% 50% 40% 40%;text-align:center;font-size:24px;animation:hop 1.8s infinite}
-.bibi+.bibi{background:#ffc2d9;height:64px;animation-delay:.4s}
 @keyframes hop{50%{transform:translateY(-9px) rotate(4deg)}}
 #lien{position:absolute;top:8px;right:8px;background:none;border:0;opacity:.35}
 .cal,.carte .face{background:#fff;border:3px solid #35264f;border-radius:28px 12px 28px 12px;padding:14px}
@@ -43,20 +42,23 @@ img{max-width:100%;border-radius:14px;margin-top:8px}
 .plateau .n{color:#1d1230}
 .plateau .choisi{background:#ffc2d9}
 .plateau .cible{box-shadow:inset 0 0 0 4px #4fbf9a}
-.plateau button{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
-.plateau .b,.plateau .n{text-shadow:none}
-.plateau span{width:92%;height:92%;border-radius:35%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(5.5vw,24px);line-height:1;border:2px solid #35264f}
-.plateau .b span{background:#fff0b8;color:#35264f}
-.plateau .n span{background:#5b3f8c;color:#fff}
-.plateau small{font:800 min(2vw,9px)/1.1 Nunito,sans-serif}
 .plateau .cible{background:#a8ecd0}
 .aide{background:#efe8ff;border-radius:14px;padding:8px;margin-top:8px;text-align:center}
+#boule{cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;width:76px;height:70px;font-size:32px}
+#coeurs{text-align:center;font-weight:800;margin-top:6px}
+.vole{position:fixed;pointer-events:none;font-size:24px;animation:monte 1.2s forwards;z-index:4}
+@keyframes monte{to{transform:translateY(-90px);opacity:0}}
+.story{position:fixed;inset:0;z-index:6;background:linear-gradient(160deg,#c9b6ff,#ffc2d9);display:flex;flex-direction:column;padding:14px;text-align:center;overflow-wrap:anywhere}
+.barres{display:flex;gap:4px}.barres i{flex:1;height:4px;border-radius:2px;background:#fff8}.barres i.vu{background:#35264f}
+.page{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;align-items:center;font-size:20px;white-space:pre-line}
+.page img{max-height:60vh}.page h2{font-size:2rem}
 </style>
 </head>
 <body>
 <button id="lien" aria-label="Copier le lien pour Éline" hidden>🔗</button>
 <main>
-<div class="bande"><div class="bibi">◡̈</div><div class="bibi">◡̈</div></div>
+<div class="bande"><div class="bibi" id="boule">◡̈</div></div>
+<div id="coeurs"></div>
 <h1>Nos petites missions</h1>
 <div id="app"></div>
 </main>
@@ -220,14 +222,14 @@ async function sauve(d){
   catch(e){alert("Coup non envoyé, réessaie.")}
   envoi=false;choix=promo=null;dessine();
 }
-const PIECES={p:["🐥","Pion","avance d'une case (deux au premier coup) et mange en diagonale."],n:["🐴","Cheval","se déplace en L et peut sauter par-dessus les autres."],b:["🦊","Fou","file en diagonale, aussi loin que c'est libre."],r:["🐘","Tour","file tout droit, en avant, en arrière ou sur les côtés."],q:["🦄","Reine","file tout droit ou en diagonale. C'est la plus forte !"],k:["🦁","Roi","avance d'une seule case. Protège-le à tout prix !"]};
+const PIECES={p:["♟\uFE0E","Pion","avance d'une case (deux au premier coup) et mange en diagonale."],n:["♞\uFE0E","Cheval","se déplace en L et peut sauter par-dessus les autres."],b:["♝\uFE0E","Fou","file en diagonale, aussi loin que c'est libre."],r:["♜\uFE0E","Tour","file tout droit, en avant, en arrière ou sur les côtés."],q:["♛\uFE0E","Reine","file tout droit ou en diagonale. C'est la plus forte !"],k:["♚\uFE0E","Roi","avance d'une seule case. Protège-le à tout prix !"]};
 function dessine(){
   echec.textContent="";el("h2","Échecs",echec);
   if(!window.Chess){el("p","Les échecs n'ont pas chargé, recharge la page.",echec);return}
   const j=new Chess();if(partie.pgn)j.load_pgn(partie.pgn);
   const blanc=moi===partie.blanc,aMoi=(j.turn()==="w")===blanc,fini=j.game_over();
   const txt=fini?(j.in_checkmate()?`Échec et mat, ${aMoi?autre:moi} gagne !`:"Égalité !"):envoi?"Envoi…":aMoi?(j.in_check()?"Échec ! À toi de jouer":"À toi de jouer"):"Attends un petit peu, s'il te plaît";
-  el("div",`${txt} (ton équipe : ${blanc?"jaune":"violette"})`,echec).style.textAlign="center";
+  el("div",`${txt} (tu as les ${blanc?"blancs":"noirs"})`,echec).style.textAlign="center";
   const g=el("div","",echec,{className:"plateau"});
   const cibles=choix?j.moves({square:choix,verbose:true}):[];
   const joue=(from,to,promotion)=>{if(j.move({from,to,promotion})){
@@ -244,17 +246,71 @@ function dessine(){
         if(coup){if(coup.promotion){promo=[choix,q];dessine()}else joue(choix,q)}
         else{choix=pc&&pc.color===j.turn()?q:null;promo=null;dessine()}
       }});
-    if(pc){const jeton=el("span","",bouton);el("b",PIECES[pc.type][0],jeton);el("small",PIECES[pc.type][1],jeton)}
+    if(pc)bouton.textContent=PIECES[pc.type][0];
   }
   const pc=choix&&j.get(choix);
-  el("div",pc?`${PIECES[pc.type][0]} ${PIECES[pc.type][1]} : ${PIECES[pc.type][2]}${cibles.length?" Touche une case verte.":" Aucun déplacement possible pour l'instant."}`:"Touche un de tes animaux pour voir où il peut aller. But : coincer le roi lion adverse 🦁",echec,{className:"aide"});
+  el("div",pc?`${PIECES[pc.type][0]} ${PIECES[pc.type][1]} : ${PIECES[pc.type][2]}${cibles.length?" Touche une case verte.":" Aucun déplacement possible pour l'instant."}`:"Touche une de tes pièces pour voir où elle peut aller. But : coincer le roi adverse ♚\uFE0E",echec,{className:"aide"});
   const sc=partie.score||{};
-  el("div",`🏆 ${moi} : ${sc[moi]||0} victoire(s), ${sc[autre]||0} défaite(s), ${sc.nul||0} égalité(s)`,echec,{className:"aide"});
+  el("div",`🏆 Victoires\nÉline : ${sc["Éline"]||0}\nAlexis : ${sc.Alexis||0}`,echec,{className:"aide"}).style.whiteSpace="pre-line";
   if(promo)for(const [k,t] of [["q","Dame"],["r","Tour"],["b","Fou"],["n","Cavalier"]])el("button",t,echec,{onclick:()=>joue(...promo,k)});
   if(fini)el("button","Nouvelle partie",echec,{onclick:()=>sauve({pgn:"",blanc:partie.blanc==="Alexis"?"Éline":"Alexis",score:partie.score||{}})});
 }
+let attenteC=0,minuterie,recusAvant=null,dernierPoint=0;
+const boule=document.getElementById("boule"),compteur=document.getElementById("coeurs");
+function coeur(x,y){const c=el("span","💗",document.body,{className:"vole"});c.style.left=x+"px";c.style.top=y+"px";setTimeout(()=>c.remove(),1200)}
+async function chargeCoeurs(){
+  try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs.json`,{cache:"no-store"});if(!r.ok)throw 0;
+    let recus=0,envoyes=0;for(const d of Object.values(await r.json()||{})){recus+=d[autre]||0;envoyes+=d[moi]||0}
+    compteur.textContent=`${recus} 💗 reçus de ${autre}, ${envoyes} envoyés`;
+    if(recusAvant!==null&&recus>recusAvant){const b=boule.getBoundingClientRect();for(let i=0;i<Math.min(recus-recusAvant,10);i++)setTimeout(()=>coeur(b.left+Math.random()*60,b.top),i*150)}
+    recusAvant=recus;
+  }catch(e){}
+}
+async function envoieCoeurs(){
+  const n=attenteC;attenteC=0;if(!n)return;
+  try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs/${iso(minuit())}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:JSON.stringify({".sv":{increment:n}})});if(!r.ok)throw 0;chargeCoeurs()}
+  catch(e){attenteC+=n}
+}
+function caresse(e){
+  if(Date.now()-dernierPoint<300)return;dernierPoint=Date.now();
+  coeur(e.clientX-12,e.clientY-30);attenteC++;clearTimeout(minuterie);minuterie=setTimeout(envoieCoeurs,800);
+}
+async function story(titre,debut,fin){
+  const dates=[];for(const d=new Date(Math.max(debut,DEBUT));d<=fin&&d<=minuit();d.setDate(d.getDate()+1))dates.push(iso(d));
+  const lit=async c=>{const r=await fetch(`${cfg.u}/${cfg.k}/${c}.json`,{cache:"no-store"});if(!r.ok)throw 0;return await r.json()||{}};
+  let jours,c;try{[c,...jours]=await Promise.all(["coeurs",...dates].map(lit))}catch(e){return alert("Résumé indisponible, réessaie.")}
+  let total=0;for(const d of dates)for(const n of Object.values(c[d]||{}))total+=n;
+  const pages=[p=>{el("h2",titre,p);el("p","Alexis 💜 Éline",p)},p=>{el("h2",`${total} 💗`,p);el("p","cœurs échangés",p)}];
+  jours.forEach((data,i)=>{
+    for(const [cat,nom] of CATS)for(const qui of [moi,autre]){
+      const v=(data[qui]||{})[cat];if(!v||(qui===autre&&!(data[moi]||{})[cat]))continue;
+      pages.push(p=>{el("h2",nom,p);el("b",`${qui}, le ${dates[i].slice(8)}/${dates[i].slice(5,7)}`,p);montre(p,cat,v)});
+    }
+  });
+  pages.push(p=>{el("h2","À très vite 🥰",p);const r=Math.round((FIN-minuit())/864e5);if(r>0)el("p",`Plus que ${r} dodos`,p)});
+  const o=el("div","",document.body,{className:"story"}),barres=el("div","",o,{className:"barres"});
+  pages.forEach(()=>el("i","",barres));
+  el("button","✕ Fermer",o,{onclick:e=>{e.stopPropagation();o.remove()}}).style.alignSelf="flex-end";
+  const page=el("div","",o,{className:"page"});let n=0;
+  const voir=()=>{page.textContent="";[...barres.children].forEach((b,i)=>b.className=i<=n?"vu":"");pages[n](page)};
+  o.onclick=e=>{if(e.target.closest("a,button"))return;n+=e.clientX<innerWidth/3?-1:1;if(n>=pages.length)return o.remove();n=Math.max(0,n);voir()};
+  voir();
+}
+function resumes(){
+  const t=minuit(),y=t.getFullYear(),m=t.getMonth(),d=t.getDate();
+  const dim=new Date(y,m,d-t.getDay());
+  const finMois=new Date(y,m+1,0).getDate()===d||+t>=+FIN?t:new Date(y,m,0);
+  zoneR.textContent="";
+  const ajoute=(txt,a,b)=>el("button",txt,zoneR,{onclick:()=>story(txt.slice(3),a,b)}).style.margin="4px";
+  if(dim>=DEBUT)ajoute("✨ Notre semaine",new Date(dim.getFullYear(),dim.getMonth(),dim.getDate()-6),dim);
+  if(finMois>=DEBUT)ajoute("🌙 Notre mois",new Date(finMois.getFullYear(),finMois.getMonth(),1),finMois);
+}
+let zoneR;
 function demarre(){
   if(!cfg)return installation();
+  zoneR=el("div","",app);zoneR.style.textAlign="center";resumes();
+  boule.style.background=autre==="Éline"?"#ffc2d9":"#c9b6ff";boule.title="Caresse "+autre;
+  boule.onpointerdown=caresse;boule.onpointermove=e=>{if(e.pressure>0)caresse(e)};chargeCoeurs();
   cal=el("div","",app,{className:"cal"});zone=el("div","",app);
   echec=el("div","",app,{className:"cal"});dessine();chargeEchecs();
   if(moi==="Alexis"){
@@ -263,7 +319,7 @@ function demarre(){
       navigator.clipboard.writeText(l).then(()=>{b.textContent="✅";setTimeout(()=>b.textContent="🔗",1500)},()=>prompt("Lien pour Éline",l))};
   }
   affiche();
-  setInterval(()=>{if(document.hidden)return;chargeEchecs();if(aujourd!==iso(minuit())){aujourd=iso(minuit());jour=dernier();mois=new Date(jour);affiche()}else charge()},10000);
+  setInterval(()=>{if(document.hidden)return;chargeEchecs();chargeCoeurs();if(aujourd!==iso(minuit())){aujourd=iso(minuit());jour=dernier();mois=new Date(jour);resumes();affiche()}else charge()},10000);
 }
 demarre();
 </script>
