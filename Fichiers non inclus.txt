@@ -1,0 +1,4 @@
+Fichiers non inclus dans ce fichier zip, car ils sont introuvables :
+- outputs/manifest.json
+
+Pour obtenir un fichier de cette liste, demandez à Claude de le générer à nouveau dans la conversation d’origine.

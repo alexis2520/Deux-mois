@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="apple-touch-icon" href="icone-192.png">
 <title>Nos petites missions</title>
 <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -61,13 +62,15 @@ img{max-width:100%;border-radius:14px;margin-top:8px}
 <button id="lien" aria-label="Copier le lien pour Éline" hidden>🔗</button>
 <main>
 <div class="bande"><div class="bibi" id="boule"></div></div>
-<div id="coeurs"></div>
+<div id="coeurs"></div><div id="presence" style="text-align:center"></div>
+<div style="text-align:center"><button id="cloche" hidden>🔔 J'accepte les notifications</button></div>
 <h1>Nos petites missions</h1>
 <div id="app"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
-const DEBUT=new Date(2026,11,21),FIN=new Date(2027,1,28),CATS=[["photo","Photo"],["gossip","Gossip"],["musique","Musique"]];
+const DEBUT=new Date(2026,11,21),FIN=new Date(2027,1,28),CATS=[["photo","Photo"],["gossip","Gossip"],["musique","Musique"],["dilemme","Dilemme"]],
+  DILEMMES="Mer/Montagne|Chien/Chat|Été/Hiver|Matin/Soir|Film/Série|Appel/Message|Ville/Campagne|Douche/Bain|Cinéma/Canapé|Pizza/Burger|Voyager dans le passé/dans le futur|Être invisible/Voler|Câlins/Bisous|Grasse mat/Lève-tôt|Thé/Café|Plage/Piscine|Comédie/Horreur|Train/Avion|Resto/Fait maison|Danser/Chanter|Pluie/Neige|Baskets/Claquettes|Perdre son téléphone/ses clés|Lire les pensées/Arrêter le temps|Camping/Hôtel|Frites/Pâtes|Fête/Soirée tranquille|Surprise/Tout prévoir|Toujours trop chaud/Toujours trop froid|Cadeau fait main/acheté|Sport/Sieste|Glace/Crêpe|Parler aux animaux/Parler toutes les langues|Manoir hanté/Île déserte|Vivre sans musique/sans films|Karaoké/Bowling|Lever du soleil/Coucher du soleil|Road trip/Tout inclus|Dire la vérité/Petit mensonge gentil|Fourchette géante/Cuillère minuscule|Pyjama toute la journée/Toujours bien habillé|Ananas sur la pizza/Jamais de pizza|Être célèbre/Être riche|Parc d'attractions/Zoo|Sushi/Tacos|Petit appart en ville/Maison perdue|Oublier les anniversaires/les prénoms|Printemps/Automne|Cuisiner/Faire la vaisselle|Conduire/Être passager|Rire trop fort/Pleurer devant tout|Vivre sur la Lune/Sous la mer|Photo/Vidéo|Jeu de société/Jeu vidéo|Chaussettes au lit/Pieds nus|Dormir côté mur/côté porte|Un dragon/Une licorne|Toujours en avance/Toujours en retard|Chocolat noir/Chocolat blanc|Pique-nique/Barbecue|Voir l'avenir/Changer le passé|Appartement rempli de chats/de plantes|Fondue/Raclette|Feu de camp/Aurore boréale|Premier pas/Attendre l'autre|Week-end surprise/Grand voyage prévu|Lettre/Vocal|Danser sous la pluie/Regarder les étoiles|Toi qui cuisines/Moi qui cuisine|Se retrouver à la gare/à la maison".split("|");
 const app=document.getElementById("app");
 const lis=()=>{try{return localStorage.getItem("cfg")}catch(e){return null}},garde=v=>{try{localStorage.setItem("cfg",v)}catch(e){}};
 const bonne=u=>/^https:\/\/[\w-]+(\.[\w-]+)?\.(firebasedatabase\.app|firebaseio\.com)$/.test(u);
@@ -108,7 +111,7 @@ function calendrier(){
   el("div",reste>0?`Plus que ${reste} dodos 💜`:"C'est les retrouvailles 🎉",cal).style.textAlign="center";
 }
 function montre(p,cat,v){
-  if(cat==="photo"){if(String(v).startsWith("data:image/"))el("img","",p,{src:v,alt:"Photo"})}
+  if(cat==="photo"){for(const x of [].concat(v))if(String(x).startsWith("data:image/"))el("img","",p,{src:x,alt:"Photo"})}
   else if(cat==="musique"){if(v&&v.id){
     const d=el("div","",p,{className:"titre"});
     if(String(v.img).startsWith("https://"))el("img","",d,{src:v.img,alt:""});
@@ -120,8 +123,9 @@ function montre(p,cat,v){
   }}else el("p",v,p);
 }
 async function envoie(cat,v){
+  if(iso(jour)!==iso(minuit()))return;
   const url=`${base()}/${encodeURIComponent(moi)}/${cat}.json`,c=cartes[cat];
-  try{const r=await fetch(url,{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0;await charge();c.box.classList.add("ret")}
+  try{const r=await fetch(url,{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0;await charge();c.box.classList.add("ret");previens(`${moi} a répondu : ${CATS.find(x=>x[0]===cat)[1]}`)}
   catch(e){alert("Pas envoyé, réessaie.")}
 }
 async function charge(){
@@ -132,11 +136,11 @@ async function charge(){
     if(vus!==cartes||date!==iso(jour))return;
     for(const [cat] of CATS){
       const c=vus[cat],a=(data[moi]||{})[cat],b=(data[autre]||{})[cat],sig=JSON.stringify([a,b]);
-      if(c.sig===sig)continue;c.sig=sig;
-      c.mien.textContent="";c.dos.textContent="";c.retour.hidden=!a;
-      if(a)montre(c.mien,cat,a);
+      if(c.sig===sig)continue;c.sig=sig;c.val=a;
+      c.mien.textContent="";c.dos.textContent="";const passe=date<iso(minuit());c.retour.hidden=!a&&!passe;
+      if(a)montre(c.mien,cat,a);else if(passe)el("p","Pas de réponse",c.mien);
       el("h2",autre,c.dos);
-      if(b)montre(c.dos,cat,b);else el("p","Attends un petit peu, s'il te plaît",c.dos);
+      if(b)montre(c.dos,cat,b);else el("p",passe?"Pas de réponse":"Attends un petit peu, s'il te plaît",c.dos);
       if(c.neuf&&a)c.box.classList.add("ret");
       c.neuf=false;
     }
@@ -148,14 +152,19 @@ function affiche(){
     const box=el("div","",zone,{className:"carte"}),int=el("div","",box,{className:"int"});
     const face=el("div","",int,{className:"face"}),dos=el("div","",int,{className:"face dos",onclick:()=>box.classList.remove("ret")});
     el("h2",nom,face);
-    const mien=el("div","",face);
-    if(cat==="photo")el("button","📸 Prendre la photo",face,{onclick:camera});
+    const mien=el("div","",face),saisie=el("div","",face,{hidden:iso(jour)!==iso(minuit())});
+    if(cat==="photo")el("button","📸 Prendre une photo",saisie,{onclick:camera});
     if(cat==="gossip"){
-      const t=el("textarea","",face,{placeholder:"Écris puis appuie sur Entrée"});
+      const t=el("textarea","",saisie,{placeholder:"Écris puis appuie sur Entrée"});
       t.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();t.blur()}};
       t.onchange=()=>{if(t.value.trim()){envoie(cat,t.value.trim());t.value=""}};
     }
-    if(cat==="musique")recherche(face);
+    if(cat==="musique")recherche(saisie);
+    if(cat==="dilemme"){
+      const choix=DILEMMES[Math.round((jour-DEBUT)/864e5)%DILEMMES.length].split("/");
+      el("p",choix.join(" ou ")+" ?",face);face.insertBefore(face.lastChild,mien);
+      for(const c of choix)el("button",c,saisie,{onclick:()=>envoie(cat,c)}).style.margin="4px";
+    }
     const retour=el("button","↻ Voir "+autre,face,{hidden:true,onclick:()=>box.classList.add("ret")});
     cartes[cat]={box,mien,dos,retour,neuf:true};
   }
@@ -209,23 +218,24 @@ async function camera(){
       const tete=prise(),x=fond.getContext("2d"),w=fond.width*.32,h=w*tete.height/tete.width;
       x.fillStyle="#35264f";x.fillRect(8,8,w+8,h+8);x.drawImage(tete,12,12,w,h);
       sortir();
-      if(date===iso(jour))envoie("photo",fond.toDataURL("image/jpeg",.7));
+      if(date===iso(jour))envoie("photo",[].concat(cartes.photo.val||[],fond.toDataURL("image/jpeg",.7)));
     };
   }catch(e){rate()}
 }
 let echec,partie={pgn:"",blanc:"Alexis"},choix=null,promo=null,vu="",envoi=false;
 const urlE=()=>`${cfg.u}/${cfg.k}/echecs.json`;
+let numE=0;
 async function chargeEchecs(){
-  if(envoi)return;
+  if(envoi)return;const n=++numE;
   try{const r=await fetch(urlE(),{cache:"no-store"});if(!r.ok)throw 0;
-    const d=await r.json()||{pgn:"",blanc:"Alexis"};if(envoi)return;
+    const d=await r.json()||{pgn:"",blanc:"Alexis"};if(envoi||n!==numE)return;
     const sig=JSON.stringify(d);if(sig===vu)return;vu=sig;partie=d;choix=promo=null;dessine();
   }catch(e){}
 }
 async function sauve(d){
-  envoi=true;
-  try{const r=await fetch(urlE(),{method:"PUT",body:JSON.stringify(d)});if(!r.ok)throw 0;partie=d;vu=JSON.stringify(d)}
-  catch(e){alert("Coup non envoyé, réessaie.")}
+  const avant=partie;envoi=true;numE++;partie=d;choix=promo=null;dessine();
+  try{const r=await fetch(urlE(),{method:"PUT",body:JSON.stringify(d)});if(!r.ok)throw 0;vu=JSON.stringify(d)}
+  catch(e){partie=avant;alert("Coup non envoyé, réessaie.")}
   envoi=false;choix=promo=null;dessine();
 }
 const PIECES={p:["♟\uFE0E","Pion","avance d'une case (deux au premier coup) et mange en diagonale."],n:["♞\uFE0E","Cheval","se déplace en L et peut sauter par-dessus les autres."],b:["♝\uFE0E","Fou","file en diagonale, aussi loin que c'est libre."],r:["♜\uFE0E","Tour","file tout droit, en avant, en arrière ou sur les côtés."],q:["♛\uFE0E","Reine","file tout droit ou en diagonale. C'est la plus forte !"],k:["♚\uFE0E","Roi","avance d'une seule case. Protège-le à tout prix !"]};
@@ -241,7 +251,7 @@ function dessine(){
   const joue=(from,to,promotion)=>{if(j.move({from,to,promotion})){
     const score={...partie.score};
     if(j.game_over()){const g=j.in_checkmate()?moi:"nul";score[g]=(score[g]||0)+1}
-    envoi=true;sauve({pgn:j.pgn(),blanc:partie.blanc,score});
+    envoi=true;sauve({pgn:j.pgn(),blanc:partie.blanc,score}).then(()=>previens(`${moi} a joué aux échecs ♟`));
   }};
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
     const x=blanc?c:7-c,y=blanc?8-r:r+1,q="abcdefgh"[x]+y,pc=j.get(q),coup=cibles.find(m=>m.to===q);
@@ -274,7 +284,7 @@ async function chargeCoeurs(){
 }
 async function envoieCoeurs(){
   const n=attenteC;attenteC=0;if(!n)return;
-  try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs/${iso(minuit())}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:JSON.stringify({".sv":{increment:n}})});if(!r.ok)throw 0;chargeCoeurs()}
+  try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs/${iso(minuit())}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:JSON.stringify({".sv":{increment:n}})});if(!r.ok)throw 0;chargeCoeurs();if(Date.now()-dernierAvis>6e5){dernierAvis=Date.now();previens(`${moi} t'envoie des cœurs 💗`)}}
   catch(e){attenteC+=n}
 }
 function caresse(e){
@@ -312,6 +322,66 @@ function resumes(){
   if(finMois>=DEBUT)ajoute("🌙 Notre mois",new Date(finMois.getFullYear(),finMois.getMonth(),1),finMois);
 }
 let zoneR;
+let dernierAvis=0;
+const CLE="BLTkbyHwOvjImL6gYaY7WNx9JRPsLMN0IQeGBmGPM9zWLwEHF1YHHtU8a98494j3BhMw9TZOgoIyKsFYaMlmcVY";
+const pushUrl=()=>`${cfg.u}/${cfg.k}/push`;
+const ecrit=(cle,v)=>fetch(`${pushUrl()}/${encodeURIComponent(cle)}.json`,{method:"PUT",body:JSON.stringify(v)}).then(r=>{if(!r.ok)throw 0});
+async function previens(){
+  try{const d=await (await fetch(pushUrl()+".json",{cache:"no-store"})).json()||{};
+    if(d.serveur&&d[autre])await fetch(d.serveur,{method:"POST",body:d[autre]});
+  }catch(e){}
+}
+async function accepte(b){
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return alert("Sur iPhone : ajoute d'abord l'appli à l'écran d'accueil, puis ouvre-la depuis l'icône.");
+  try{
+    if(await Notification.requestPermission()!=="granted")return alert("Notifications refusées. Autorise-les dans les réglages du téléphone.");
+    await navigator.serviceWorker.register("sw.js");
+    const reg=await navigator.serviceWorker.ready;
+    const cle=Uint8Array.from(atob(CLE.replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));
+    const abo=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:cle});
+    await ecrit(moi,abo.endpoint);
+    const d=await (await fetch(pushUrl()+".json",{cache:"no-store"})).json()||{};
+    if(!d.serveur&&moi==="Alexis"){
+      const u=(prompt("Une seule fois : colle l'adresse de ton Worker Cloudflare")||"").trim();
+      if(!/^https:\/\/[\w.-]+\.workers\.dev\/?$/.test(u))return alert("Adresse non enregistrée. Touche à nouveau le bouton pour la coller.");
+      await ecrit("serveur",u);
+    }
+    b.textContent="✅ Notifications activées";setTimeout(()=>b.hidden=true,2000);
+  }catch(e){alert("Activation impossible, réessaie.")}
+}
+async function presence(){
+  const url=`${cfg.u}/${cfg.k}/presence`,z=document.getElementById("presence");
+  try{
+    await fetch(`${url}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:'{".sv":"timestamp"}'});
+    const d=await (await fetch(url+".json",{cache:"no-store"})).json()||{};
+    z.textContent=d[autre]&&d[moi]-d[autre]<25000?`🟢 ${autre} est là en même temps que toi !`:`⚪ ${autre} n'est pas là`;
+  }catch(e){z.textContent=""}
+}
+function direct(){
+  const flux=new EventSource(urlE());
+  flux.addEventListener("put",chargeEchecs);flux.addEventListener("patch",chargeEchecs);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)chargeEchecs()});
+}
+const installee=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const note=(k,v)=>{try{if(v)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
+function bandeau(texte,bouton,action){
+  if(document.getElementById("installer"))return;
+  const b=el("div","",document.querySelector("main"),{id:"installer",className:"cal"});document.querySelector("main").prepend(b);
+  el("p",texte,b);
+  if(bouton)el("button",bouton,b,{onclick:()=>{b.remove();action()}});
+  el("button","Plus tard",b,{onclick:()=>b.remove()}).style.margin="0 6px";
+}
+function installable(){
+  const l=location.origin+location.pathname,abs=f=>new URL(f,l).href;
+  const m={name:"Nos petites missions",short_name:"Missions",display:"standalone",start_url:l+"#c="+brut,scope:abs("./"),background_color:"#cfeee3",theme_color:"#cfeee3",
+    icons:[192,512].map(t=>({src:abs(`icone-${t}.png`),sizes:`${t}x${t}`,type:"image/png"}))};
+  el("link","",document.head,{rel:"manifest",href:"data:application/manifest+json,"+encodeURIComponent(JSON.stringify(m))});
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(installee)return;
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();bandeau("Installer l'appli sur ton appareil ?","📲 Installer",()=>e.prompt())});
+  addEventListener("appinstalled",()=>{const b=document.getElementById("installer");if(b)b.remove()});
+  if(/iPhone|iPad/.test(navigator.userAgent)&&!note("propose")){note("propose","1");bandeau("Installe l'appli : touche le bouton Partager, puis « Sur l'écran d'accueil ».")}
+}
 function demarre(){
   if(!cfg)return installation();
   zoneR=el("div","",app);zoneR.style.textAlign="center";resumes();
@@ -324,6 +394,10 @@ function demarre(){
     b.onclick=()=>{const l=location.origin+location.pathname+"#c="+brut.split("&")[0]+"&e";
       navigator.clipboard.writeText(l).then(()=>{b.textContent="✅";setTimeout(()=>b.textContent="🔗",1500)},()=>prompt("Lien pour Éline",l))};
   }
+  const cl=document.getElementById("cloche");cl.onclick=()=>accepte(cl);
+  cl.hidden=window.Notification&&Notification.permission==="granted";
+  installable();direct();
+  presence();setInterval(()=>{if(!document.hidden)presence()},10000);
   affiche();
   setInterval(()=>{if(document.hidden)return;chargeEchecs();chargeCoeurs();if(aujourd!==iso(minuit())){aujourd=iso(minuit());jour=dernier();mois=new Date(jour);resumes();affiche()}else charge()},10000);
 }
