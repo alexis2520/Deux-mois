@@ -56,6 +56,12 @@ img{max-width:100%;border-radius:14px;margin-top:8px}
 #boule{position:relative}
 #boule::before{content:"";position:absolute;top:20px;left:20px;width:7px;height:7px;border-radius:50%;background:#35264f;box-shadow:23px 0 #35264f}
 #boule::after{content:"";position:absolute;top:30px;left:24px;width:22px;height:14px;border-bottom:3px solid #35264f;border-radius:0 0 50% 50%}
+.int{position:relative}
+.carte:not(.ret) .dos,.carte.ret .face:not(.dos){position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden}
+.carte .face{display:flex;flex-direction:column;justify-content:center;min-height:130px}
+.carte .dos p{font-size:22px;margin:10px 0}
+#boule{-webkit-tap-highlight-color:transparent;outline:0;-webkit-touch-callout:none;transform-origin:bottom;transition:transform .12s}
+#boule.ecrase{animation:none;transform:scale(1.2,.75)}
 </style>
 </head>
 <body>
@@ -137,7 +143,7 @@ async function charge(){
     for(const [cat] of CATS){
       const c=vus[cat],a=(data[moi]||{})[cat],b=(data[autre]||{})[cat],sig=JSON.stringify([a,b]);
       if(c.sig===sig)continue;c.sig=sig;c.val=a;
-      c.mien.textContent="";c.dos.textContent="";const passe=date<iso(minuit());c.retour.hidden=!a&&!passe;
+      c.mien.textContent="";c.dos.textContent="";const passe=date<iso(minuit());c.retour.hidden=false;
       if(a)montre(c.mien,cat,a);else if(passe)el("p","Pas de réponse",c.mien);
       el("h2",autre,c.dos);
       if(b)montre(c.dos,cat,b);else el("p",passe?"Pas de réponse":"Attends un petit peu, s'il te plaît",c.dos);
@@ -274,22 +280,31 @@ function dessine(){
 let attenteC=0,minuterie,recusAvant=null,dernierPoint=0;
 const boule=document.getElementById("boule"),compteur=document.getElementById("coeurs");
 function coeur(x,y){const c=el("span","💗",document.body,{className:"vole"});c.style.left=x+"px";c.style.top=y+"px";setTimeout(()=>c.remove(),1200)}
+let envoyes=0,recus=0,enVol=0,numC=0;
+const afficheC=()=>compteur.textContent=`${recus} 💗 reçus de ${autre}, ${envoyes} envoyés`;
 async function chargeCoeurs(){
+  const n=++numC;
   try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs.json`,{cache:"no-store"});if(!r.ok)throw 0;
-    let recus=0,envoyes=0;for(const d of Object.values(await r.json()||{})){recus+=d[autre]||0;envoyes+=d[moi]||0}
-    compteur.textContent=`${recus} 💗 reçus de ${autre}, ${envoyes} envoyés`;
-    if(recusAvant!==null&&recus>recusAvant){const b=boule.getBoundingClientRect();for(let i=0;i<Math.min(recus-recusAvant,10);i++)setTimeout(()=>coeur(b.left+Math.random()*60,b.top),i*150)}
-    recusAvant=recus;
+    const data=await r.json()||{};if(n!==numC)return;
+    let re=0,en=0;for(const d of Object.values(data)){re+=d[autre]||0;en+=d[moi]||0}
+    recus=re;envoyes=Math.max(envoyes,en+attenteC);afficheC();
+    if(recusAvant!==null&&re>recusAvant){const b=boule.getBoundingClientRect();for(let i=0;i<Math.min(re-recusAvant,10);i++)setTimeout(()=>coeur(b.left+Math.random()*60,b.top),i*120)}
+    recusAvant=re;
   }catch(e){}
 }
 async function envoieCoeurs(){
-  const n=attenteC;attenteC=0;if(!n)return;
-  try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs/${iso(minuit())}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:JSON.stringify({".sv":{increment:n}})});if(!r.ok)throw 0;chargeCoeurs();if(Date.now()-dernierAvis>6e5){dernierAvis=Date.now();previens(`${moi} t'envoie des cœurs 💗`)}}
-  catch(e){attenteC+=n}
+  minuterie=null;if(enVol){minuterie=setTimeout(envoieCoeurs,200);return}
+  const n=attenteC;attenteC=0;if(!n)return;enVol=n;
+  try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs/${iso(minuit())}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:JSON.stringify({".sv":{increment:n}})});if(!r.ok)throw 0;
+    if(Date.now()-dernierAvis>6e5){dernierAvis=Date.now();previens()}}
+  catch(e){attenteC+=n;minuterie=minuterie||setTimeout(envoieCoeurs,3000)}
+  enVol=0;
 }
 function caresse(e){
-  if(Date.now()-dernierPoint<300)return;dernierPoint=Date.now();
-  coeur(e.clientX-12,e.clientY-30);attenteC++;clearTimeout(minuterie);minuterie=setTimeout(envoieCoeurs,800);
+  boule.classList.add("ecrase");
+  if(Date.now()-dernierPoint<150)return;dernierPoint=Date.now();
+  coeur(e.clientX-12,e.clientY-30);attenteC++;envoyes++;afficheC();
+  minuterie=minuterie||setTimeout(envoieCoeurs,300);
 }
 async function story(titre,debut,fin){
   const dates=[];for(const d=new Date(Math.max(debut,DEBUT));d<=fin&&d<=minuit();d.setDate(d.getDate()+1))dates.push(iso(d));
@@ -299,7 +314,7 @@ async function story(titre,debut,fin){
   const pages=[p=>{el("h2",titre,p);el("p","Alexis 💜 Éline",p)},p=>{el("h2",`${total} 💗`,p);el("p","cœurs échangés",p)}];
   jours.forEach((data,i)=>{
     for(const [cat,nom] of CATS)for(const qui of [moi,autre]){
-      const v=(data[qui]||{})[cat];if(!v||(qui===autre&&!(data[moi]||{})[cat]))continue;
+      const v=(data[qui]||{})[cat];if(!v)continue;
       pages.push(p=>{el("h2",nom,p);el("b",`${qui}, le ${dates[i].slice(8)}/${dates[i].slice(5,7)}`,p);montre(p,cat,v)});
     }
   });
@@ -358,6 +373,8 @@ async function presence(){
   }catch(e){z.textContent=""}
 }
 function direct(){
+  const fc=new EventSource(`${cfg.u}/${cfg.k}/coeurs.json`);
+  fc.addEventListener("put",chargeCoeurs);fc.addEventListener("patch",chargeCoeurs);
   const flux=new EventSource(urlE());
   flux.addEventListener("put",chargeEchecs);flux.addEventListener("patch",chargeEchecs);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)chargeEchecs()});
@@ -386,7 +403,8 @@ function demarre(){
   if(!cfg)return installation();
   zoneR=el("div","",app);zoneR.style.textAlign="center";resumes();
   boule.style.background=autre==="Éline"?"#ffc2d9":"#c9b6ff";boule.title="Caresse "+autre;
-  boule.onpointerdown=caresse;boule.onpointermove=e=>{if(e.pressure>0)caresse(e)};chargeCoeurs();
+  boule.onpointerdown=caresse;boule.oncontextmenu=e=>e.preventDefault();
+  for(const ev of ["pointerup","pointercancel","pointerleave"])boule.addEventListener(ev,()=>setTimeout(()=>boule.classList.remove("ecrase"),100));boule.onpointermove=e=>{if(e.pressure>0)caresse(e)};chargeCoeurs();
   cal=el("div","",app,{className:"cal"});zone=el("div","",app);
   echec=el("div","",app,{className:"cal"});dessine();chargeEchecs();
   if(moi==="Alexis"){
