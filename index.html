@@ -128,10 +128,10 @@ function montre(p,cat,v){
       if(son.src===url&&!son.paused)son.pause();else{son.src=url;son.play()}}});
   }}else el("p",v,p);
 }
-async function envoie(cat,v){
+async function envoie(cat,v,silence){
   if(iso(jour)!==iso(minuit()))return;
   const url=`${base()}/${encodeURIComponent(moi)}/${cat}.json`,c=cartes[cat];
-  try{const r=await fetch(url,{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0;await charge();c.box.classList.add("ret");previens(`${moi} a répondu : ${CATS.find(x=>x[0]===cat)[1]}`)}
+  try{const r=await fetch(url,{method:"PUT",body:JSON.stringify(v)});if(!r.ok)throw 0;await charge();c.box.classList.add("ret");silence||previens(`${moi} ${{photo:"a ajouté une photo 📸",gossip:"a balancé un gossip 🤫",musique:"a partagé un son 🎧",dilemme:"a répondu au dilemme 🤔"}[cat]}`)}
   catch(e){alert("Pas envoyé, réessaie.")}
 }
 async function charge(){
@@ -203,11 +203,15 @@ function recherche(face){
   }
   i.oninput=()=>{clearTimeout(attente);if(i.value.trim().length>1)attente=setTimeout(()=>cherche(`search?q=${encodeURIComponent(i.value)}`),400)};
 }
+let delai=3;
 async function camera(){
   const date=iso(jour),o=el("div","",document.body,{className:"cam"}),info=el("b","",o),v=el("video","",o,{muted:true,playsInline:true,autoplay:true});
-  const clic=el("button","📸",o),non=el("button","Annuler",o);let flux,ferme=false;
-  const stop=()=>flux&&flux.getTracks().forEach(t=>t.stop()),sortir=()=>{ferme=true;stop();o.remove()};
+  const clic=el("button","📸",o),temps=el("button",`⏱ ${delai} s`,o),non=el("button","Terminer",o);
+  let flux,ferme=false,nb=0,liste=[].concat(cartes.photo.val||[]),file=Promise.resolve();
+  const stop=()=>flux&&flux.getTracks().forEach(t=>t.stop());
+  const sortir=()=>{if(ferme)return;ferme=true;stop();o.remove();if(nb)file.then(()=>previens(`${moi} a ajouté ${nb>1?nb+" photos":"une photo"} 📸`))};
   non.onclick=sortir;
+  temps.onclick=()=>{delai=delai===3?5:3;temps.textContent=`⏱ ${delai} s`};
   async function ouvre(mode,texte){
     stop();clic.disabled=true;info.textContent=texte;
     flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:mode}});
@@ -215,18 +219,23 @@ async function camera(){
     v.srcObject=flux;await v.play();clic.disabled=false;
   }
   const prise=()=>{const c=document.createElement("canvas"),r=Math.min(1,900/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*r;c.height=v.videoHeight*r;c.getContext("2d").drawImage(v,0,0,c.width,c.height);return c};
+  const pause=()=>new Promise(r=>setTimeout(r,1000));
   const rate=()=>{sortir();alert("Impossible d'ouvrir l'appareil photo. Autorise la caméra pour ce site.")};
-  try{
-    await ouvre("environment","1/2 : ce que tu vois");
-    let fond;
-    clic.onclick=async()=>{
-      if(!fond){fond=prise();try{await ouvre("user","2/2 : ta tête !")}catch(e){rate()}return}
+  clic.onclick=async()=>{
+    try{
+      const fond=prise();temps.disabled=true;
+      await ouvre("user","Ta tête !");clic.disabled=true;
+      for(let i=delai;i>0;i--){if(ferme)return;info.textContent=`Ta tête ! ${i}…`;await pause()}
+      if(ferme)return;
       const tete=prise(),x=fond.getContext("2d"),w=fond.width*.32,h=w*tete.height/tete.width;
       x.fillStyle="#35264f";x.fillRect(8,8,w+8,h+8);x.drawImage(tete,12,12,w,h);
-      sortir();
-      if(date===iso(jour))envoie("photo",[].concat(cartes.photo.val||[],fond.toDataURL("image/jpeg",.7)));
-    };
-  }catch(e){rate()}
+      if(date!==iso(minuit()))return sortir();
+      liste=[...liste,fond.toDataURL("image/jpeg",.7)];nb++;
+      const copie=liste;file=file.then(()=>envoie("photo",copie,true));
+      await ouvre("environment",`✅ ${nb} ajoutée${nb>1?"s":""}. Encore une ?`);temps.disabled=false;
+    }catch(e){rate()}
+  };
+  try{await ouvre("environment","Vise ce que tu vois")}catch(e){rate()}
 }
 let echec,partie={pgn:"",blanc:"Alexis"},choix=null,promo=null,vu="",envoi=false;
 const urlE=()=>`${cfg.u}/${cfg.k}/echecs.json`;
@@ -296,7 +305,7 @@ async function envoieCoeurs(){
   minuterie=null;if(enVol){minuterie=setTimeout(envoieCoeurs,200);return}
   const n=attenteC;attenteC=0;if(!n)return;enVol=n;
   try{const r=await fetch(`${cfg.u}/${cfg.k}/coeurs/${iso(minuit())}/${encodeURIComponent(moi)}.json`,{method:"PUT",body:JSON.stringify({".sv":{increment:n}})});if(!r.ok)throw 0;
-    if(Date.now()-dernierAvis>6e5){dernierAvis=Date.now();previens()}}
+    if(Date.now()-dernierAvis>6e5){dernierAvis=Date.now();previens(`${moi} t'envoie des cœurs 💗`)}}
   catch(e){attenteC+=n;minuterie=minuterie||setTimeout(envoieCoeurs,3000)}
   enVol=0;
 }
@@ -341,8 +350,8 @@ let dernierAvis=0;
 const CLE="BLTkbyHwOvjImL6gYaY7WNx9JRPsLMN0IQeGBmGPM9zWLwEHF1YHHtU8a98494j3BhMw9TZOgoIyKsFYaMlmcVY";
 const pushUrl=()=>`${cfg.u}/${cfg.k}/push`;
 const ecrit=(cle,v)=>fetch(`${pushUrl()}/${encodeURIComponent(cle)}.json`,{method:"PUT",body:JSON.stringify(v)}).then(r=>{if(!r.ok)throw 0});
-async function previens(){
-  try{const d=await (await fetch(pushUrl()+".json",{cache:"no-store"})).json()||{};
+async function previens(texte){
+  try{await ecrit("avis-"+autre,texte);const d=await (await fetch(pushUrl()+".json",{cache:"no-store"})).json()||{};
     if(d.serveur&&d[autre])await fetch(d.serveur,{method:"POST",body:d[autre]});
   }catch(e){}
 }
@@ -389,6 +398,7 @@ function bandeau(texte,bouton,action){
   el("button","Plus tard",b,{onclick:()=>b.remove()}).style.margin="0 6px";
 }
 function installable(){
+  if(window.caches)caches.open("avis").then(c=>c.put("adresse",new Response(`${cfg.u}/${cfg.k}/push/${encodeURIComponent("avis-"+moi)}.json`))).catch(()=>{});
   const l=location.origin+location.pathname,abs=f=>new URL(f,l).href;
   const m={name:"Nos petites missions",short_name:"Missions",display:"standalone",start_url:l+"#c="+brut,scope:abs("./"),background_color:"#cfeee3",theme_color:"#cfeee3",
     icons:[192,512].map(t=>({src:abs(`icone-${t}.png`),sizes:`${t}x${t}`,type:"image/png"}))};
@@ -399,6 +409,35 @@ function installable(){
   addEventListener("appinstalled",()=>{const b=document.getElementById("installer");if(b)b.remove()});
   if(/iPhone|iPad/.test(navigator.userAgent)&&!note("propose")){note("propose","1");bandeau("Installe l'appli : touche le bouton Partager, puis « Sur l'écran d'accueil ».")}
 }
+let zoneL,numL=0;
+const urlL=c=>`${cfg.u}/${cfg.k}/liste${c?"/"+c:""}.json`;
+async function ecritL(cle,methode,v){
+  try{const r=await fetch(urlL(cle),{method:methode,body:v&&JSON.stringify(v)});if(!r.ok)throw 0;await chargeListe();return true}
+  catch(e){alert("Pas envoyé, réessaie.")}
+}
+async function chargeListe(){
+  const n=++numL;
+  try{const r=await fetch(urlL(),{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json()||{};if(n!==numL)return;
+    zoneL.textContent="";
+    for(const [id,x] of Object.entries(d)){
+      const l=el("div","",zoneL,{className:"titre"});
+      el("button",x.fait?"✅":"⬜",l,{ariaLabel:"Fait",onclick:()=>ecritL(id,"PATCH",{fait:!x.fait})});
+      el("span",x.t,l).style.textDecoration=x.fait?"line-through":"none";
+      const sup=el("button","✕",l,{ariaLabel:"Supprimer",onclick:()=>{if(sup.textContent==="Sûr ?")ecritL(id,"DELETE");else sup.textContent="Sûr ?"}});
+    }
+  }catch(e){}
+}
+function creeListe(){
+  const s=el("div","",app,{className:"cal"});el("h2","Quand on se revoit",s);
+  zoneL=el("div","",s);
+  const i=el("input","",s,{placeholder:"Ajouter une idée…",maxLength:200});
+  const ajoute=async()=>{const t=i.value.trim();if(!t)return;i.value="";
+    if(await ecritL("","POST",{t,par:moi,fait:false}))previens(`${moi} a ajouté à la liste 📝`);else i.value=t};
+  i.onkeydown=e=>{if(e.key==="Enter")ajoute()};
+  el("button","Ajouter",s,{onclick:ajoute}).style.marginTop="8px";
+  const flux=new EventSource(urlL());flux.addEventListener("put",chargeListe);flux.addEventListener("patch",chargeListe);
+  chargeListe();
+}
 function demarre(){
   if(!cfg)return installation();
   zoneR=el("div","",app);zoneR.style.textAlign="center";resumes();
@@ -406,6 +445,7 @@ function demarre(){
   boule.onpointerdown=caresse;boule.oncontextmenu=e=>e.preventDefault();
   for(const ev of ["pointerup","pointercancel","pointerleave"])boule.addEventListener(ev,()=>setTimeout(()=>boule.classList.remove("ecrase"),100));boule.onpointermove=e=>{if(e.pressure>0)caresse(e)};chargeCoeurs();
   cal=el("div","",app,{className:"cal"});zone=el("div","",app);
+  creeListe();
   echec=el("div","",app,{className:"cal"});dessine();chargeEchecs();
   if(moi==="Alexis"){
     const b=document.getElementById("lien");b.hidden=false;
